@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Kutu Patlat 2048</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-game: "Arial Rounded MT Bold", "Nunito", "Segoe UI", Roboto, system-ui, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #020617;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: max(12px, var(--safe-top));
+            padding-bottom: max(12px, var(--safe-bottom));
+            padding-left: 2.5vw;
+            padding-right: 2.5vw;
+            gap: 10px;
+            touch-action: manipulation;
+        }
+
+        body {
+            height: var(--app-height, 100vh);
+            height: var(--app-height, 100dvh);
+        }
+
+        .font-game {
+            font-family: var(--font-game);
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        /* ================= HEADER ================= */
+        .app-header {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .brand-icon {
+            width: 11vw;
+            height: 11vw;
+            max-width: 56px;
+            max-height: 56px;
+            min-width: 40px;
+            min-height: 40px;
+            border-radius: 3.4vw;
+            background: #090d1e;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 8px 22px rgba(239, 68, 68, 0.25), 0 0 14px rgba(251, 191, 36, 0.18);
+            flex-shrink: 0;
+        }
+
+        .brand-icon svg {
+            width: 78%;
+            height: 78%;
+            display: block;
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+        }
+
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: inherit;
+            display: block;
+        }
+
+        .brand-text-wrap {
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .brand-title {
+            font-size: clamp(16.5px, 5.1vw, 21px);
+            line-height: 1.15;
+            background: linear-gradient(90deg, #f9a8d4, #fde68a, #67e8f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-sub {
+            font-size: clamp(10.5px, 3vw, 13.5px);
+            color: #94a3b8;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-sub span {
+            color: #fcd34d;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            height: 34px;
+            min-width: 34px;
+            padding: 0 8px;
+            border-radius: 9px;
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(71, 85, 105, 0.8);
+            color: #f8fafc;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .icon-btn.help { color: #67e8f9; font-weight: 800; }
+        .icon-btn.reset { color: #fda4af; font-weight: 700; font-size: 12px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 6px 2px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: clamp(9px, 2.7vw, 12px);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .stat-val { font-size: clamp(15px, 4.5vw, 19.5px); margin-top: 1px; }
+        .val-white { color: #ffffff; }
+        .val-amber { color: #fbbf24; }
+        .val-pink { color: #f472b6; }
+        .val-emerald { color: #34d399; }
+
+        .status-banner {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(30, 41, 59, 0.95);
+            border-radius: 9px;
+            padding: 6px 9px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: clamp(10.5px, 3vw, 13.5px);
+            gap: 4px;
+        }
+
+        #ui-tip {
+            color: #cbd5e1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+
+        #ui-shield {
+            flex-shrink: 0;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(52, 211, 153, 0.2);
+            color: #6ee7b7;
+            font-size: clamp(10.5px, 2.7vw, 12px);
+        }
+
+        #ui-mine-radar {
+            flex-shrink: 0;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(244, 63, 94, 0.2);
+            color: #fda4af;
+            font-size: clamp(10.5px, 2.7vw, 12px);
+        }
+
+        /* ================= ORTA ALAN (TAHTA) ================= */
+        .app-main {
+            width: 100%;
+            max-width: 560px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+            padding: 2px 0;
+        }
+
+        #board-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100vw;
+            aspect-ratio: 1 / 1;
+            max-width: 100%;
+            max-height: 100%;
+            background: rgba(15, 23, 42, 0.88);
+            border: 2px solid rgba(148, 163, 184, 0.22);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+            flex-shrink: 0;
+        }
+
+        #grid {
+            display: grid;
+            width: 100%;
+            height: 100%;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-rows: repeat(6, minmax(0, 1fr));
+            gap: 4px;
+            touch-action: none;
+        }
+
+        .cell {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-game);
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: none;
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .cell:active { transform: scale(0.94); }
+        .cell-dragging-source { opacity: 0.45; transform: scale(0.9); border: 2px dashed rgba(255, 255, 255, 0.7) !important; }
+        .cell-valid-target { animation: targetPulse 0.75s infinite alternate ease-in-out; box-shadow: 0 0 0 3px #fde047, 0 0 18px rgba(253, 224, 71, 0.85) !important; z-index: 15; }
+        .cell-swap-target { animation: swapPulse 0.75s infinite alternate ease-in-out; box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(168, 85, 247, 0.9) !important; z-index: 15; }
+
+        @keyframes targetPulse { 0% { transform: scale(1); } 100% { transform: scale(1.07); } }
+        @keyframes swapPulse { 0% { transform: scale(1) rotate(-2deg); } 100% { transform: scale(1.07) rotate(2deg); } }
+        @keyframes invalidBump { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+        .tile-invalid-bump { animation: invalidBump 0.28s ease-in-out; }
+
+        #drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+            border-radius: 7px;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-game);
+            font-weight: 800;
+            transform: translate(-50%, -50%) scale(1.12);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 15px rgba(253, 224, 71, 0.6);
+        }
+
+        .cell-covered {
+            background: linear-gradient(145deg, #334155, #1e293b);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 3px 0 #0f172a, inset 0 1px 1px rgba(255, 255, 255, 0.18);
+        }
+
+        .cell-qmark { color: rgba(148, 163, 184, 0.52); font-size: clamp(13.5px, 4.2vw, 19.5px); }
+
+        .cell-flagged {
+            background: linear-gradient(145deg, #7f1d1d, #450a0a);
+            border: 1px solid rgba(248, 113, 113, 0.45);
+            box-shadow: 0 3px 0 #2a0404, 0 0 12px rgba(239, 68, 68, 0.35);
+            font-size: clamp(16.5px, 5.1vw, 22.5px);
+        }
+
+        .tile-pop { animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .tile-merge { animation: mergePulse 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        @keyframes popIn { 0% { transform: scale(0.45); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes mergePulse { 0% { transform: scale(1); } 50% { transform: scale(1.22); filter: brightness(1.25); } 100% { transform: scale(1); } }
+        @keyframes shakeBoard { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-5px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, -2px); } 80% { transform: translate(3px, 2px); } }
+        .shake { animation: shakeBoard 0.32s ease-in-out; }
+
+        .tile-2    { background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 3px 0 #831843; color: #fff; }
+        .tile-4    { background: linear-gradient(135deg, #f97316, #c2410c); box-shadow: 0 3px 0 #7c2d12; color: #fff; }
+        .tile-8    { background: linear-gradient(135deg, #eab308, #a16207); box-shadow: 0 3px 0 #713f12; color: #fff; }
+        .tile-16   { background: linear-gradient(135deg, #22c55e, #15803d); box-shadow: 0 3px 0 #14532d, 0 0 12px rgba(34,197,94,0.4); color: #fff; }
+        .tile-32   { background: linear-gradient(135deg, #06b6d4, #0e7490); box-shadow: 0 3px 0 #164e63, 0 0 14px rgba(6,182,212,0.45); color: #fff; }
+        .tile-64   { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 3px 0 #1e3a8a, 0 0 16px rgba(59,130,246,0.5); color: #fff; }
+        .tile-128  { background: linear-gradient(135deg, #8b5cf6, #5b21b6); box-shadow: 0 3px 0 #4c1d95, 0 0 18px rgba(139,92,246,0.55); color: #fff; }
+        .tile-256  { background: linear-gradient(135deg, #d946ef, #86198f); box-shadow: 0 3px 0 #701a75, 0 0 20px rgba(217,70,239,0.6); color: #fff; }
+        .tile-512  { background: linear-gradient(135deg, #f43f5e, #be123c); box-shadow: 0 3px 0 #881337, 0 0 22px rgba(244,63,94,0.65); color: #fff; }
+        .tile-1024 { background: linear-gradient(135deg, #fbbf24, #d97706); box-shadow: 0 3px 0 #92400e, 0 0 25px rgba(251,191,36,0.75); color: #1e1b4b; }
+        .tile-2048 { background: linear-gradient(135deg, #fde047, #ec4899, #38bdf8); box-shadow: 0 3px 0 #4c1d95, 0 0 30px rgba(253,224,71,0.9); color: #0f172a; }
+
+        .val-sm { font-size: clamp(15px, 4.8vw, 22.5px); }
+        .val-md { font-size: clamp(12px, 3.9vw, 18px); }
+        .val-lg { font-size: clamp(10.5px, 3vw, 15px); }
+
+        .radar-badge {
+            position: absolute;
+            top: 1px;
+            right: 2px;
+            font-size: clamp(9px, 2.7vw, 12px);
+            line-height: 1;
+            font-weight: 800;
+            padding: 1px 2px;
+            border-radius: 3px;
+            background: rgba(15, 23, 42, 0.82);
+        }
+
+        .rad-1 { color: #67e8f9; } .rad-2 { color: #6ee7b7; } .rad-3 { color: #fcd34d; } .rad-4 { color: #fda4af; } .rad-5 { color: #d8b4fe; }
+
+        #fx-canvas {
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+            border-radius: 12px;
+        }
+
+        .floating-text {
+            position: absolute;
+            pointer-events: none;
+            font-family: var(--font-game);
+            font-weight: 800;
+            font-size: clamp(13.5px, 3.9vw, 16.5px);
+            z-index: 30;
+            white-space: nowrap;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+            animation: floatUp 0.9s ease-out forwards;
+        }
+
+        @keyframes floatUp { 0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; } 100% { transform: translate(-50%, -32px) scale(1.15); opacity: 0; } }
+
+        #deadlock-toast-container {
+            position: fixed;
+            top: max(10px, var(--safe-top));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            pointer-events: none;
+            width: 92vw;
+            max-width: 560px;
+        }
+
+        @keyframes unlockBannerPop { 0% { transform: translateY(-10px) scale(0.92); opacity: 0; } 15% { transform: translateY(0) scale(1.03); opacity: 1; } 85% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-8px) scale(0.95); opacity: 0; } }
+
+        .deadlock-toast {
+            animation: unlockBannerPop 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            background: linear-gradient(90deg, #10b981, #2dd4bf, #06b6d4);
+            color: #020617;
+            font-family: var(--font-game);
+            font-size: clamp(13.5px, 3.9vw, 16.5px);
+            padding: 7px 11px;
+            border-radius: 9px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.55);
+            border: 2px solid rgba(255, 255, 255, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            text-align: center;
+        }
+
+        /* ================= FOOTER ================= */
+        .app-footer {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .powerups-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .btn-candy { transition: transform 0.12s ease, filter 0.15s ease; cursor: pointer; }
+        .btn-candy:active { transform: translateY(2px) scale(0.98); }
+
+        .power-btn {
+            padding: 12px 4px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+            color: #ffffff;
+            border: 1.5px solid transparent;
+        }
+
+        .power-flag-off { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+        .power-flag-on { background: #e11d48; border-color: #fda4af; color: #ffffff; }
+        .power-scanner { background: linear-gradient(180deg, #4f46e5, #3730a3); border-color: rgba(129, 140, 248, 0.35); }
+        .power-sugar { background: linear-gradient(180deg, #c026d3, #6b21a8); border-color: rgba(232, 121, 249, 0.35); }
+
+        .power-icon { font-size: clamp(16.5px, 4.8vw, 21px); line-height: 1; }
+        .power-text { font-size: clamp(10.5px, 3.3vw, 15px); font-weight: 700; text-align: center; }
+
+        .tip-box {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(30, 41, 59, 0.9);
+            border-radius: 10px;
+            padding: 7px 10px;
+            text-align: center;
+            font-size: clamp(10.5px, 2.7vw, 13.5px);
+            color: #cbd5e1;
+            line-height: 1.35;
+        }
+
+        /* ================= MODALLAR ================= */
+        .modal-overlay {
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: 0;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.86);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            padding: 12px;
+        }
+
+        .modal-overlay.open { display: flex; }
+
+        .modal-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 80vh;
+            max-height: 80dvh;
+            overflow-y: auto;
+            margin: auto;
+            padding: 14px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .modal-card.danger { border: 2px solid rgba(244, 63, 94, 0.55); text-align: center; }
+        .modal-card.center { text-align: center; }
+
+        .modal-header { display: flex; align-items: center; justify-content: space-between; }
+
+        .modal-close {
+            width: 26px; height: 26px; border-radius: 50%;
+            background: #1e293b; border: none; color: #cbd5e1;
+            font-weight: 700; cursor: pointer;
+        }
+
+        .help-list {
+            list-style: none; display: flex; flex-direction: column;
+            gap: 6px; font-size: clamp(10.8px, 3.1vw, 13.2px);
+            color: #cbd5e1; line-height: 1.35;
+        }
+
+        .help-list code { color: #67e8f9; font-family: monospace; }
+
+        .primary-btn {
+            width: 100%; padding: 8px 12px; border: none;
+            border-radius: 10px; font-family: var(--font-game);
+            font-size: clamp(12px, 3.6vw, 14.4px); color: #020617;
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; cursor: pointer;
+        }
+
+        .btn-grad-pink { background: linear-gradient(90deg, #ec4899, #f59e0b); }
+        .btn-grad-gold { background: linear-gradient(90deg, #fbbf24, #fde047, #34d399); }
+        .btn-grad-mint { background: linear-gradient(90deg, #34d399, #06b6d4); }
+
+        .secondary-btn {
+            width: 100%; padding: 7px 12px; border-radius: 10px;
+            background: #1e293b; border: 1px solid #334155;
+            color: #cbd5e1; font-weight: 600;
+            font-size: clamp(10.8px, 3.4vw, 13.2px); cursor: pointer;
+        }
+
+        .blast-badge {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(244, 63, 94, 0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; margin: 0 auto;
+        }
+
+        .summary-box {
+            background: rgba(2, 6, 23, 0.8); border: 1px solid #1e293b;
+            border-radius: 10px; padding: 6px;
+            display: flex; align-items: center; justify-content: space-around;
+            font-size: clamp(10.8px, 3.1vw, 13.2px); gap: 4px;
+        }
+
+        .summary-divider { width: 1px; height: 20px; background: #1e293b; }
+
+        .ad-box {
+            display: none; flex-direction: column; gap: 4px;
+            background: #020617; border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 10px; padding: 8px;
+        }
+
+        .ad-box.active { display: flex; }
+
+        .ad-box-top {
+            display: flex; justify-content: space-between;
+            font-size: clamp(10.8px, 3.1vw, 13.2px); font-weight: 700; color: #fcd34d;
+        }
+
+        .ad-track {
+            width: 100%; height: 5px; background: #1e293b;
+            border-radius: 999px; overflow: hidden;
+        }
+
+        #ad-progress-bar {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #fbbf24, #34d399);
+            transition: width 0.1s linear;
+        }
+
+        .rescue-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: opacity 0.2s ease;
+        }
+        .rescue-btn-group.hidden { display: none; }
+        .rescue-btn-group.locked {
+            pointer-events: none;
+            opacity: 0.55;
+        }
+    </style>
+</head>
+<body>
+
+<header class="app-header">
+    <div class="top-bar">
+        <div class="brand-wrap">
+            <div class="brand-icon">📦</div>
+            <div class="brand-text-wrap">
+                <h1 class="font-game brand-title">Kutu Patlat 2048</h1>
+                <p class="brand-sub">Hedef: <span>2048</span> • Çevrimdışı Hazır</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button id="btn-sound" title="Ses Aç/Kapat" class="btn-candy icon-btn">🔊</button>
+            <button id="btn-help" title="Nasıl Oynanır?" class="btn-candy icon-btn help">?</button>
+            <button id="btn-reset" title="Yeni Oyun" class="btn-candy icon-btn reset">Sıfırla</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Skor</div>
+            <div id="ui-score" class="font-game stat-val val-white">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Rekor</div>
+            <div id="ui-best" class="font-game stat-val val-amber">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">En Büyük</div>
+            <div id="ui-max-tile" class="font-game stat-val val-pink">2</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">İmha</div>
+            <div id="ui-defused" class="font-game stat-val val-emerald">0</div>
+        </div>
+    </div>
+
+    <div id="status-banner" class="status-banner">
+        <span id="ui-tip">Kutuya dokunup aç, aynı sayıları sürükleyip birleştir!</span>
+        <span id="ui-shield" class="font-game" style="display:none;">🛡️</span>
+        <span id="ui-mine-radar" class="font-game">💣 Mayın: 0</span>
+    </div>
+</header>
+
+<div id="deadlock-toast-container"></div>
+
+<main class="app-main">
+    <div id="board-wrapper">
+        <div id="grid"></div>
+        <canvas id="fx-canvas"></canvas>
+    </div>
+</main>
+
+<div id="drag-ghost"></div>
+
+<footer class="app-footer">
+    <div class="powerups-grid">
+        <button id="btn-flag-mode" class="btn-candy power-btn power-flag-off">
+            <span class="power-icon">🚩</span>
+            <span id="ui-flag-label" class="power-text">Bayrak: KAPALI</span>
+        </button>
+
+        <button id="btn-scanner" class="btn-candy power-btn power-scanner">
+            <span class="power-icon">📡</span>
+            <span class="power-text">Tarayıcı (<span id="ui-scans">2</span>)</span>
+        </button>
+
+        <button id="btn-shuffle" class="btn-candy power-btn power-sugar">
+            <span class="power-icon">🍬</span>
+            <span class="power-text">2x Şeker (<span id="ui-bombs">1</span>)</span>
+        </button>
+    </div>
+
+    <div class="tip-box">
+        💡 <strong>İpucu:</strong> Aynı sayıyı sürükleyip <strong>2x birleştir</strong> ya da farklı sayıyla <strong>yer değiştirip 3'lü hiza kur</strong> (1 taş feda edilir)!
+    </div>
+</footer>
+
+<div id="modal-help" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 class="font-game" style="font-size:clamp(15.6px, 4.3vw, 19.2px); color:#fcd34d;">Nasıl Oynanır?</h2>
+            <button id="close-help" class="modal-close">✕</button>
+        </div>
+        <ul class="help-list">
+            <li><strong style="color:#f472b6;">1. Kutuyu Aç:</strong> Kapalı bir kutuya dokun. İçinden <strong>2</strong> (veya <strong>4</strong>) çıkar. Sağ üstteki küçük sayı, etrafındaki 8 kutuda kaç mayın olduğunu söyler.</li>
+            <li><strong style="color:#fcd34d;">2. Doğrudan Birleştir:</strong> Açık bir sayıyı <strong>sağ, sol, üst veya altındaki</strong> AYNI sayıya sürükle; hedef <code>2+2=4</code> olur ve sürüklediğin kutu kapanır.</li>
+            <li><strong style="color:#67e8f9;">3. Match-3 Takas & Feda:</strong> Farklı bir komşu sayıya sürükleyip yer değiştirerek yatay/dikey <strong>3'lü aynı sayı</strong> kurarsan ikisi birleşir, <strong>3. taş feda edilip</strong> kutular kapanır!</li>
+            <li><strong style="color:#fb7185;">4. Şeker Şoku & Mayın:</strong> <strong>16+</strong> birleşimler etraftaki mayınları temizler. Mayına basarsan 3x3 alan kapanır; reklam izleyip sayıları kurtarabilirsin.</li>
+        </ul>
+        <button id="start-from-help" class="btn-candy primary-btn btn-grad-pink">
+            Anladım, Başla!
+        </button>
+    </div>
+</div>
+
+<div id="modal-mine-rescue" class="modal-overlay">
+    <div class="modal-card danger">
+        <div class="blast-badge">💥</div>
+        <h2 class="font-game" style="font-size:clamp(16.8px, 4.8vw, 21.6px); color:#fb7185;">MAYIN PATLADI!</h2>
+        <p id="rescue-desc" style="font-size:clamp(10.8px, 3.1vw, 13.2px); color:#cbd5e1; line-height:1.35;">
+            Patlama etrafındaki <strong>3x3 alandaki</strong> en büyük birleştirilmiş sayını kapattı! Sayılarını kurtarmak ister misin?
+        </p>
+
+        <div class="summary-box">
+            <div>
+                <span style="color:#94a3b8; display:block;">Etkilenen Sayı</span>
+                <span id="rescue-lost-count" class="font-game" style="font-size:clamp(12px, 3.6vw, 15.6px); color:#fcd34d;">0 Kutu</span>
+            </div>
+            <div class="summary-divider"></div>
+            <div>
+                <span style="color:#94a3b8; display:block;">En Büyük Kayıp</span>
+                <span id="rescue-lost-max" class="font-game" style="font-size:clamp(12px, 3.6vw, 15.6px); color:#f472b6;">0</span>
+            </div>
+        </div>
+
+        <div id="ad-progress-box" class="ad-box">
+            <div class="ad-box-top">
+                <span>📺 Ödüllü Reklam Oynatılıyor...</span>
+                <span id="ad-timer-text">3s</span>
+            </div>
+            <div class="ad-track">
+                <div id="ad-progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="rescue-buttons" class="rescue-btn-group">
+            <button id="btn-watch-ad" type="button" class="btn-candy primary-btn btn-grad-gold">
+                <span>🎬</span>
+                <span>Reklam İzle & Sayıları Kurtar</span>
+            </button>
+            <button id="btn-accept-blast" type="button" class="btn-candy secondary-btn">
+                💥 Devam Et (Kutular Kapansın)
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-end" class="modal-overlay">
+    <div class="modal-card center">
+        <div id="end-icon" style="font-size:34px;">🏆</div>
+        <h2 id="end-title" class="font-game" style="font-size:clamp(16.8px, 4.8vw, 21.6px); color:#ffffff;">2048'e Ulaştın!</h2>
+        <p id="end-desc" style="font-size:clamp(10.8px, 3.1vw, 13.2px); color:#cbd5e1;">Harika bir stratejiyle 2048 kutusunu oluşturmayı başardın!</p>
+        <div class="summary-box">
+            <div>
+                <span style="color:#94a3b8; display:block;">Toplam Skor</span>
+                <span id="end-score" class="font-game" style="font-size:clamp(14.4px, 4.3vw, 18px); color:#fbbf24;">0</span>
+            </div>
+            <div class="summary-divider"></div>
+            <div>
+                <span style="color:#94a3b8; display:block;">En Büyük Kutu</span>
+                <span id="end-max" class="font-game" style="font-size:clamp(14.4px, 4.3vw, 18px); color:#f472b6;">2048</span>
+            </div>
+        </div>
+        <div class="rescue-btn-group">
+            <button id="btn-end-action" class="btn-candy primary-btn btn-grad-mint">
+                Sonsuz Modda Devam Et
+            </button>
+            <button id="btn-end-restart" class="btn-candy secondary-btn">
+                Yeni Oyun Başlat
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setAppHeight() {
+        const vv = window.visualViewport ? window.visualViewport.height : 0;
+        const vh = Math.round(vv || window.innerHeight || document.documentElement.clientHeight);
+        if (vh > 0) document.documentElement.style.setProperty('--app-height', `${vh}px`);
+        fitBoard();
+    }
+
+    function fitBoard() {
+        const main = document.querySelector('.app-main');
+        const wrap = document.getElementById('board-wrapper');
+        if (!main || !wrap) return;
+        const cs = getComputedStyle(main);
+        const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const h = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        const size = Math.floor(Math.min(w, h));
+        if (size > 50) {
+            wrap.style.width = size + 'px';
+            wrap.style.height = size + 'px';
+            wrap.style.maxHeight = 'none';
+        }
+    }
+    window.addEventListener('load', setAppHeight);
+    window.addEventListener('pageshow', setAppHeight);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', setAppHeight);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 150);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 600);
+    window.addEventListener('resize', setAppHeight);
+    window.addEventListener('orientationchange', setAppHeight);
+    setAppHeight();
+
+    (() => {
+        const STORAGE_KEY = 'kutu_patlat_2048_save_v2';
+        const GRID_SIZE = 6;
+        const MINE_SPAWN_CHANCE = 0.10;
+        const INITIAL_MINES = 6;
+        const RESCUE_MIN_LOST_VALUE = 32;
+        const SHIELD_AFTER_AD_MS = 2 * 60 * 1000;
+        const SHIELD_AFTER_DECLINE_MS = 30 * 1000;
+        const MODAL_GUARD_MS = 950;
+
+        function triggerHaptic(pattern) {
+            try {
+                if (navigator.vibrate) {
+                    navigator.vibrate(pattern);
+                }
+            } catch (e) {}
+        }
+
+        class SoundFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.12, slideTo = null) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            pop() { triggerHaptic(12); this.playTone(430, 'triangle', 0.11, 0.14, 700); }
+            pickup() { triggerHaptic(8); this.playTone(520, 'sine', 0.08, 0.1, 640); }
+            bump() { triggerHaptic([20, 30, 20]); this.playTone(190, 'triangle', 0.12, 0.12, 130); }
+            flag() { triggerHaptic(18); this.playTone(580, 'square', 0.09, 0.08, 760); }
+            merge(val = 4) {
+                triggerHaptic(val >= 64 ? [25, 30, 40] : 22);
+                const pitchStep = Math.min(12, Math.log2(val));
+                const base = 300 + pitchStep * 55;
+                this.playTone(base, 'sine', 0.2, 0.16, base * 1.45);
+            }
+            blast() {
+                triggerHaptic([35, 40, 50]);
+                this.playTone(240, 'sawtooth', 0.26, 0.14, 680);
+                setTimeout(() => this.playTone(540, 'triangle', 0.22, 0.12, 990), 70);
+            }
+            boom() {
+                triggerHaptic([80, 50, 120]);
+                this.playTone(135, 'sawtooth', 0.42, 0.24, 34);
+            }
+            rescue() {
+                triggerHaptic([20, 30, 20, 30, 45]);
+                [440, 554, 659, 880].forEach((f, i) => {
+                    setTimeout(() => this.playTone(f, 'sine', 0.22, 0.14), i * 80);
+                });
+            }
+            win() {
+                triggerHaptic([40, 40, 40, 60, 90]);
+                [523, 659, 784, 1046].forEach((f, i) => {
+                    setTimeout(() => this.playTone(f, 'triangle', 0.24, 0.15), i * 95);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeFxCanvas() {
+            const rect = fxCanvas.parentElement.getBoundingClientRect();
+            fxCanvas.width = rect.width;
+            fxCanvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+
+        function spawnParticles(row, col, color = '#f472b6', count = 14) {
+            const cellW = fxCanvas.width / GRID_SIZE;
+            const cx = (col + 0.5) * cellW;
+            const cy = (row + 0.5) * cellW;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const speed = 1.5 + Math.random() * 4.4;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 3 + Math.random() * 4,
+                    color,
+                    alpha: 1,
+                    decay: 0.025 + Math.random() * 0.02
+                });
+            }
+        }
+
+        function updateParticles() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.08;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.fillStyle = p.color;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                fxCtx.fill();
+            }
+            fxCtx.globalAlpha = 1;
+            requestAnimationFrame(updateParticles);
+        }
+
+        function showFloatingText(row, col, text, color = '#fde047') {
+            const wrapper = document.getElementById('board-wrapper');
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.style.left = `${((col + 0.5) / GRID_SIZE) * 100}%`;
+            el.style.top = `${((row + 0.4) / GRID_SIZE) * 100}%`;
+            el.style.color = color;
+            el.textContent = text;
+            wrapper.appendChild(el);
+            setTimeout(() => el.remove(), 900);
+        }
+
+        let state = {
+            score: 0,
+            bestScore: 0,
+            maxTile: 2,
+            defusedCount: 0,
+            flagMode: false,
+            scansLeft: 2,
+            bombsLeft: 1,
+            soundEnabled: true,
+            firstMoveDone: false,
+            reached2048: false,
+            shieldUntil: 0,
+            grid: []
+        };
+
+        let pendingExplosionBackup = null;
+        let rescueModalOpenedAt = 0;
+        let rescueGuardTimer = null;
+        let dragState = null;
+
+        function isRescueGuardActive() {
+            return Date.now() - rescueModalOpenedAt < MODAL_GUARD_MS;
+        }
+
+        function saveState() {
+            try {
+                const cleanGrid = state.grid.map(row =>
+                    row.map(cell => ({
+                        state: cell.state,
+                        hasMine: cell.hasMine,
+                        value: cell.value
+                    }))
+                );
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, grid: cleanGrid }));
+            } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.grid) || parsed.grid.length !== GRID_SIZE) return false;
+                state = { ...state, ...parsed };
+                if (!(state.shieldUntil > 0) || state.shieldUntil > Date.now() + SHIELD_AFTER_AD_MS) state.shieldUntil = 0;
+                sfx.enabled = state.soundEnabled;
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function shieldActive() {
+            return state.shieldUntil > Date.now();
+        }
+
+        function startShield(ms) {
+            state.shieldUntil = Date.now() + ms;
+            updateShieldUI();
+        }
+
+        function updateShieldUI() {
+            const el = document.getElementById('ui-shield');
+            if (!el) return;
+            const left = state.shieldUntil - Date.now();
+            if (left > 0) {
+                const sec = Math.ceil(left / 1000);
+                el.textContent = `🛡️ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+                el.style.display = '';
+            } else {
+                el.style.display = 'none';
+            }
+        }
+        setInterval(updateShieldUI, 1000);
+
+        function countActiveMines() {
+            let count = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    if (cell.hasMine && cell.state !== 'defused') count++;
+                }
+            }
+            return count;
+        }
+
+        function getMaxMines() {
+            let coveredCount = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (state.grid[r][c].state === 'covered') coveredCount++;
+                }
+            }
+            const halfCovered = Math.floor(coveredCount * 0.5);
+
+            let baseMax;
+            if (state.maxTile >= 2048) baseMax = 12;
+            else if (state.maxTile >= 1024) baseMax = 10;
+            else if (state.maxTile >= 512) baseMax = 9;
+            else if (state.maxTile >= 256) baseMax = 8;
+            else if (state.maxTile >= 128) baseMax = 7;
+            else baseMax = 6;
+
+            return Math.min(baseMax, halfCovered);
+        }
+
+        function getRescueThreshold() {
+            return Math.max(RESCUE_MIN_LOST_VALUE, Math.floor(state.maxTile / 2));
+        }
+
+        function createFreshClosedCell(forceSafe = false) {
+            const currentMines = countActiveMines();
+            const canSpawnMine = !forceSafe && currentMines < getMaxMines() && Math.random() < MINE_SPAWN_CHANCE;
+            return {
+                state: 'covered',
+                hasMine: canSpawnMine,
+                value: 0,
+                anim: 'tile-pop'
+            };
+        }
+
+        function relocateMine(fromR, fromC) {
+            if (!state.grid[fromR]?.[fromC]?.hasMine) return;
+            state.grid[fromR][fromC].hasMine = false;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (r === fromR && c === fromC) continue;
+                    const target = state.grid[r][c];
+                    if (target.state === 'covered' && !target.hasMine) {
+                        target.hasMine = true;
+                        return;
+                    }
+                }
+            }
+            state.grid[fromR][fromC].hasMine = false;
+        }
+
+        function initNewGame() {
+            state.score = 0;
+            state.maxTile = 2;
+            state.defusedCount = 0;
+            state.flagMode = false;
+            state.scansLeft = 2;
+            state.bombsLeft = 1;
+            state.firstMoveDone = false;
+            state.reached2048 = false;
+            state.shieldUntil = 0;
+            pendingExplosionBackup = null;
+
+            state.grid = Array.from({ length: GRID_SIZE }, () =>
+                Array.from({ length: GRID_SIZE }, () => ({
+                    state: 'covered',
+                    hasMine: false,
+                    value: 0,
+                    anim: ''
+                }))
+            );
+
+            let placed = 0;
+            while (placed < INITIAL_MINES) {
+                const r = Math.floor(Math.random() * GRID_SIZE);
+                const c = Math.floor(Math.random() * GRID_SIZE);
+                if (!state.grid[r][c].hasMine) {
+                    state.grid[r][c].hasMine = true;
+                    placed++;
+                }
+            }
+
+            let starterPlaced = false;
+            while (!starterPlaced) {
+                const r = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
+                const c = 1 + Math.floor(Math.random() * (GRID_SIZE - 3));
+                if (!state.grid[r][c].hasMine && !state.grid[r][c + 1].hasMine) {
+                    state.grid[r][c].state = 'revealed';
+                    state.grid[r][c].value = 2;
+                    state.grid[r][c].anim = 'tile-pop';
+
+                    state.grid[r][c + 1].state = 'revealed';
+                    state.grid[r][c + 1].value = 2;
+                    state.grid[r][c + 1].anim = 'tile-pop';
+                    starterPlaced = true;
+                }
+            }
+
+            saveState();
+            render();
+        }
+
+        function getAdjacentMines(r, c) {
+            let count = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                        const neighbor = state.grid[nr][nc];
+                        if (neighbor.hasMine && neighbor.state !== 'defused') {
+                            count++;
+                        }
+                    }
+                }
+            }
+            return count;
+        }
+
+        function addScore(pts) {
+            state.score += pts;
+            if (state.score > state.bestScore) {
+                state.bestScore = state.score;
+            }
+        }
+
+        function setTip(msg) {
+            document.getElementById('ui-tip').textContent = msg;
+        }
+
+        function triggerSugarBlast(r, c) {
+            sfx.blast();
+            spawnParticles(r, c, '#38bdf8', 24);
+            showFloatingText(r, c, `💥 ŞEKER ŞOKU!`, '#38bdf8');
+            let affected = 0;
+
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                        const target = state.grid[nr][nc];
+                        if ((target.state === 'covered' || target.state === 'flagged') && target.hasMine) {
+                            state.grid[nr][nc] = createFreshClosedCell(true);
+                            state.defusedCount += 1;
+                            addScore(50);
+                            spawnParticles(nr, nc, '#34d399', 12);
+                            affected++;
+                        }
+                    }
+                }
+            }
+
+            if (affected > 0) {
+                setTip(`Şeker Şoku etraftaki ${affected} gizli mayını temizledi!`);
+            }
+        }
+
+        function findMatchesOnValues(valMatrix) {
+            const runs = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                let c = 0;
+                while (c < GRID_SIZE) {
+                    const v = valMatrix[r][c];
+                    if (v > 0) {
+                        let end = c + 1;
+                        while (end < GRID_SIZE && valMatrix[r][end] === v) end++;
+                        if (end - c >= 3) {
+                            const cells = [];
+                            for (let k = c; k < end; k++) cells.push({ r, c: k });
+                            runs.push({ value: v, cells });
+                        }
+                        c = end;
+                    } else c++;
+                }
+            }
+
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let r = 0;
+                while (r < GRID_SIZE) {
+                    const v = valMatrix[r][c];
+                    if (v > 0) {
+                        let end = r + 1;
+                        while (end < GRID_SIZE && valMatrix[end][c] === v) end++;
+                        if (end - r >= 3) {
+                            const cells = [];
+                            for (let k = r; k < end; k++) cells.push({ r: k, c });
+                            runs.push({ value: v, cells });
+                        }
+                        r = end;
+                    } else r++;
+                }
+            }
+            return runs;
+        }
+
+        function getSwapMatchRuns(r1, c1, r2, c2) {
+            const cA = state.grid[r1]?.[c1];
+            const cB = state.grid[r2]?.[c2];
+            if (!cA || !cB) return [];
+            if (cA.state !== 'revealed' || cB.state !== 'revealed') return [];
+            if (cA.value <= 0 || cB.value <= 0 || cA.value === cB.value) return [];
+
+            const matrix = state.grid.map(row =>
+                row.map(cell => (cell.state === 'revealed' && cell.value > 0 ? cell.value : 0))
+            );
+            const temp = matrix[r1][c1];
+            matrix[r1][c1] = matrix[r2][c2];
+            matrix[r2][c2] = temp;
+
+            const allRuns = findMatchesOnValues(matrix);
+            return allRuns.filter(run =>
+                run.cells.some(p => (p.r === r1 && p.c === c1) || (p.r === r2 && p.c === c2))
+            );
+        }
+
+        function executeMatch3Swap(fromR, fromC, toR, toC) {
+            const runs = getSwapMatchRuns(fromR, fromC, toR, toC);
+            if (runs.length === 0) return false;
+
+            const srcVal = state.grid[fromR][fromC].value;
+            const dstVal = state.grid[toR][toC].value;
+            state.grid[fromR][fromC].value = dstVal;
+            state.grid[toR][toC].value = srcVal;
+
+            runs.sort((a, b) => {
+                const aTo = a.cells.some(p => p.r === toR && p.c === toC);
+                const bTo = b.cells.some(p => p.r === toR && p.c === toC);
+                return (bTo ? 1 : 0) - (aTo ? 1 : 0);
+            });
+
+            const run = runs[0];
+            let pivotIdx = run.cells.findIndex(p => p.r === toR && p.c === toC);
+            if (pivotIdx === -1) pivotIdx = run.cells.findIndex(p => p.r === fromR && p.c === fromC);
+            if (pivotIdx === -1) pivotIdx = 1;
+
+            const startIdx = Math.max(0, Math.min(pivotIdx - 1, run.cells.length - 3));
+            const primaryThree = run.cells.slice(startIdx, startIdx + 3);
+            const pivot = run.cells[pivotIdx];
+            const newVal = run.value * 2;
+
+            state.grid[pivot.r][pivot.c].value = newVal;
+            state.grid[pivot.r][pivot.c].anim = 'tile-merge';
+
+            for (const p of primaryThree) {
+                if (p.r === pivot.r && p.c === pivot.c) continue;
+                state.grid[p.r][p.c] = createFreshClosedCell(false);
+                spawnParticles(p.r, p.c, '#a855f7', 10);
+            }
+
+            if (newVal > state.maxTile) state.maxTile = newVal;
+            if (newVal >= 64 && newVal % 64 === 0) state.scansLeft += 1;
+            addScore(newVal * 2);
+
+            sfx.merge(newVal);
+            spawnParticles(pivot.r, pivot.c, '#38bdf8', 22);
+            showFloatingText(pivot.r, pivot.c, `3'lü Takas! → ${newVal}`, '#38bdf8');
+            setTip(`3'lü Takas! 2 taş birleşti (${newVal}), 3. taş kapandı.`);
+
+            if (newVal >= 16) triggerSugarBlast(pivot.r, pivot.c);
+
+            if (newVal >= 2048 && !state.reached2048) {
+                state.reached2048 = true;
+                sfx.win();
+                checkAndResolveDeadlock();
+                saveState();
+                render();
+                setTimeout(() => show2048WinModal(), 450);
+                return true;
+            }
+
+            checkAndResolveDeadlock();
+            saveState();
+            render();
+            return true;
+        }
+
+        function mergeDraggedTiles(fromR, fromC, toR, toC) {
+            const src = state.grid[fromR][fromC];
+            const dst = state.grid[toR][toC];
+
+            if (!src || !dst) return 'invalid';
+            if (src.state !== 'revealed' || dst.state !== 'revealed') return 'invalid';
+            if (src.value <= 0 || dst.value <= 0) return 'invalid';
+
+            const dist = Math.abs(fromR - toR) + Math.abs(fromC - toC);
+            if (dist !== 1) return 'invalid';
+
+            if (src.value !== dst.value) {
+                const swapped = executeMatch3Swap(fromR, fromC, toR, toC);
+                return swapped ? 'swapped' : 'no-match3';
+            }
+
+            const mergedSourceVal = src.value;
+            const newVal = dst.value * 2;
+            dst.value = newVal;
+            dst.anim = 'tile-merge';
+
+            state.grid[fromR][fromC] = createFreshClosedCell(false);
+
+            if (newVal > state.maxTile) state.maxTile = newVal;
+            if (newVal >= 64 && newVal % 64 === 0) state.scansLeft += 1;
+
+            addScore(newVal * 2);
+            sfx.merge(newVal);
+            spawnParticles(toR, toC, '#fbbf24', 18);
+            showFloatingText(toR, toC, `+${newVal * 2}`, '#fde047');
+            setTip(`${mergedSourceVal} + ${mergedSourceVal} = ${newVal}! Sürüklenen kutu yeniden kapandı.`);
+
+            if (newVal >= 16) triggerSugarBlast(toR, toC);
+
+            if (newVal >= 2048 && !state.reached2048) {
+                state.reached2048 = true;
+                sfx.win();
+                checkAndResolveDeadlock();
+                saveState();
+                render();
+                setTimeout(() => show2048WinModal(), 450);
+                return 'merged';
+            }
+
+            checkAndResolveDeadlock();
+            saveState();
+            render();
+            return 'merged';
+        }
+
+        function handleCellTap(r, c, forceFlag = false) {
+            if (pendingExplosionBackup) return;
+            sfx.init();
+            const cell = state.grid[r][c];
+
+            if (state.flagMode || forceFlag) {
+                if (cell.state === 'covered') {
+                    cell.state = 'flagged';
+                    cell.anim = 'tile-pop';
+                    sfx.flag();
+                    setTip('Şüpheli kutuya bayrak dikildi.');
+                } else if (cell.state === 'flagged') {
+                    cell.state = 'covered';
+                    sfx.flag();
+                    setTip('Bayrak kaldırıldı.');
+                }
+                checkAndResolveDeadlock();
+                saveState();
+                render();
+                return;
+            }
+
+            if (cell.state === 'covered') {
+                const shieldSaved = cell.hasMine && shieldActive();
+                if ((!state.firstMoveDone || shieldSaved) && cell.hasMine) {
+                    relocateMine(r, c);
+                }
+                state.firstMoveDone = true;
+
+                if (cell.hasMine) {
+                    triggerMineExplosion(r, c);
+                    return;
+                } else {
+                    cell.state = 'revealed';
+                    cell.value = Math.random() < 0.85 ? 2 : 4;
+                    cell.anim = 'tile-pop';
+                    sfx.pop();
+                    spawnParticles(r, c, '#f472b6', 10);
+                    addScore(10);
+                    const adj = getAdjacentMines(r, c);
+                    setTip(adj > 0
+                        ? `Kutudan ${cell.value} çıktı! Komşu 8 kutuda ${adj} gizli mayın var.`
+                        : `Kutudan ${cell.value} çıktı! Etrafı güvenli, eşiyle birleştir.`);
+                    if (shieldSaved) {
+                        state.defusedCount += 1;
+                        setTip('🛡️ Kalkan mayını etkisiz hale getirdi! Kutudan ' + cell.value + ' çıktı.');
+                    }
+                    checkAndResolveDeadlock();
+                    saveState();
+                    render();
+                    return;
+                }
+            }
+        }
+
+        function triggerMineExplosion(mineR, mineC) {
+            endDrag();
+            sfx.boom();
+            const boardEl = document.getElementById('board-wrapper');
+            boardEl.classList.remove('shake');
+            void boardEl.offsetWidth;
+            boardEl.classList.add('shake');
+
+            let highestBoardTile = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    if (cell.state === 'revealed' && cell.value > highestBoardTile) {
+                        highestBoardTile = cell.value;
+                    }
+                }
+            }
+
+            const backupGrid = state.grid.map((row, rIdx) =>
+                row.map((cell, cIdx) => {
+                    if (rIdx === mineR && cIdx === mineC) {
+                        return createFreshClosedCell(false);
+                    }
+                    return { state: cell.state, hasMine: cell.hasMine, value: cell.value, anim: '' };
+                })
+            );
+
+            let lostTilesCount = 0;
+            let maxLostValue = 0;
+
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    const nr = mineR + dr;
+                    const nc = mineC + dc;
+                    if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                        const target = state.grid[nr][nc];
+                        if (target.state === 'revealed' && target.value > 0) {
+                            lostTilesCount++;
+                            if (target.value > maxLostValue) maxLostValue = target.value;
+                        }
+                        spawnParticles(nr, nc, dr === 0 && dc === 0 ? '#ef4444' : '#f97316', 14);
+                        state.grid[nr][nc] = createFreshClosedCell(false);
+                    }
+                }
+            }
+
+            ensurePlayableTile();
+            state.defusedCount += 1;
+            recalculateMaxTile();
+
+            const isHighestTileThreatened = highestBoardTile > 0 && maxLostValue >= highestBoardTile;
+            const rescueThreshold = getRescueThreshold();
+            const shouldOfferRescue = isHighestTileThreatened && maxLostValue >= rescueThreshold;
+
+            if (shouldOfferRescue) {
+                pendingExplosionBackup = {
+                    grid: backupGrid,
+                    maxTile: Math.max(state.maxTile, highestBoardTile),
+                    score: state.score
+                };
+                saveState();
+                render();
+                setTimeout(() => {
+                    if (pendingExplosionBackup) {
+                        openMineRescueModal(lostTilesCount, maxLostValue);
+                    }
+                }, 140);
+            } else {
+                pendingExplosionBackup = null;
+                setTip(lostTilesCount > 0
+                    ? (isHighestTileThreatened
+                        ? `Mayın patladı! ${lostTilesCount} sayı kapandı.`
+                        : `Mayın patladı! ${lostTilesCount} sayı kapandı ama en büyük sayın (${highestBoardTile}) güvende.`)
+                    : 'Mayın patladı! Çevredeki kutular kapandı, yeniden açabilirsin.');
+                checkAndResolveDeadlock();
+                saveState();
+                render();
+            }
+        }
+
+        function showDeadlockToast(message) {
+            const container = document.getElementById('deadlock-toast-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const toast = document.createElement('div');
+            toast.className = 'deadlock-toast';
+            toast.innerHTML = `<span style="font-size:14px; flex-shrink:0;">🔓</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 3500);
+        }
+
+        function checkAndResolveDeadlock() {
+            if (pendingExplosionBackup) return false;
+
+            let hasSafeClosedBox = false;
+            let hasAdjacentMerge = false;
+            let hasValidMatch3Swap = false;
+            let smallestOpenValue = Infinity;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    if ((cell.state === 'covered' || cell.state === 'flagged') && !cell.hasMine) {
+                        hasSafeClosedBox = true;
+                    }
+                    if (cell.state === 'revealed' && cell.value > 0) {
+                        if (cell.value < smallestOpenValue) smallestOpenValue = cell.value;
+
+                        const neighbors = [[r + 1, c], [r, c + 1]];
+                        for (const [nr, nc] of neighbors) {
+                            if (nr < GRID_SIZE && nc < GRID_SIZE) {
+                                const nCell = state.grid[nr][nc];
+                                if (nCell.state === 'revealed' && nCell.value > 0) {
+                                    if (nCell.value === cell.value) {
+                                        hasAdjacentMerge = true;
+                                    } else if (!hasValidMatch3Swap && getSwapMatchRuns(r, c, nr, nc).length > 0) {
+                                        hasValidMatch3Swap = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (hasSafeClosedBox || hasAdjacentMerge || hasValidMatch3Swap) {
+                return false;
+            }
+
+            const targetSmallest = Number.isFinite(smallestOpenValue) ? smallestOpenValue : null;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    if (cell.hasMine) {
+                        state.grid[r][c] = createFreshClosedCell(true);
+                        spawnParticles(r, c, '#34d399', 14);
+                    } else if (targetSmallest !== null && cell.state === 'revealed' && cell.value === targetSmallest) {
+                        state.grid[r][c] = createFreshClosedCell(true);
+                        spawnParticles(r, c, '#38bdf8', 14);
+                    }
+                }
+            }
+
+            recalculateMaxTile();
+            sfx.blast();
+
+            const labelValue = targetSmallest !== null ? targetSmallest : '-';
+            const unlockMsg = `Kilit Açıldı! Tüm mayınlar ve en küçük sayılar (${labelValue}) temizlendi!`;
+            setTip(unlockMsg);
+            showDeadlockToast(unlockMsg);
+            return true;
+        }
+
+        function ensurePlayableTile() {
+            let hasRevealed = false;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (state.grid[r][c].state === 'revealed' && state.grid[r][c].value > 0) {
+                        hasRevealed = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasRevealed) {
+                const r = Math.floor(Math.random() * GRID_SIZE);
+                const c = Math.floor(Math.random() * GRID_SIZE);
+                state.grid[r][c] = { state: 'revealed', hasMine: false, value: 2, anim: 'tile-pop' };
+            }
+        }
+
+        function recalculateMaxTile() {
+            let currentMax = 2;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (state.grid[r][c].state === 'revealed' && state.grid[r][c].value > currentMax) {
+                        currentMax = state.grid[r][c].value;
+                    }
+                }
+            }
+            state.maxTile = currentMax;
+        }
+
+        let rescuePointerDownTarget = null;
+
+        function openMineRescueModal(lostCount, lostMax) {
+            endDrag();
+            if (rescueGuardTimer) clearTimeout(rescueGuardTimer);
+            rescueModalOpenedAt = Date.now();
+            rescuePointerDownTarget = null;
+
+            const modal = document.getElementById('modal-mine-rescue');
+            const buttonsBox = document.getElementById('rescue-buttons');
+            document.getElementById('rescue-lost-count').textContent = `${lostCount} Sayı`;
+            document.getElementById('rescue-lost-max').textContent = lostMax > 0 ? lostMax : 'Yok';
+
+            document.getElementById('ad-progress-box').classList.remove('active');
+            buttonsBox.classList.remove('hidden');
+            buttonsBox.classList.add('locked');
+            modal.classList.add('open');
+
+            rescueGuardTimer = setTimeout(() => {
+                buttonsBox.classList.remove('locked');
+            }, MODAL_GUARD_MS);
+        }
+
+        function closeMineRescueModal() {
+            if (rescueGuardTimer) {
+                clearTimeout(rescueGuardTimer);
+                rescueGuardTimer = null;
+            }
+            document.getElementById('rescue-buttons').classList.remove('locked');
+            document.getElementById('modal-mine-rescue').classList.remove('open');
+            pendingExplosionBackup = null;
+            rescueModalOpenedAt = 0;
+            rescuePointerDownTarget = null;
+        }
+
+        function completeAdRescue() {
+            if (!pendingExplosionBackup) return;
+            state.grid = pendingExplosionBackup.grid;
+            state.maxTile = pendingExplosionBackup.maxTile;
+            sfx.rescue();
+            startShield(SHIELD_AFTER_AD_MS);
+            setTip('🎬 Reklam ödülü! Sayılar kurtarıldı, 2 dk mayın yok!');
+            closeMineRescueModal();
+            checkAndResolveDeadlock();
+            saveState();
+            render();
+        }
+
+        window.onNativeRewardedAdCompleted = completeAdRescue;
+
+        const btnWatchAd = document.getElementById('btn-watch-ad');
+        const btnAcceptBlast = document.getElementById('btn-accept-blast');
+
+        [btnWatchAd, btnAcceptBlast].forEach(btn => {
+            btn.addEventListener('pointerdown', (e) => {
+                if (isRescueGuardActive()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    rescuePointerDownTarget = null;
+                    return;
+                }
+                rescuePointerDownTarget = btn;
+            });
+        });
+
+        btnWatchAd.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isRescueGuardActive() || rescuePointerDownTarget !== btnWatchAd) return;
+            if (!pendingExplosionBackup) return;
+            rescuePointerDownTarget = null;
+
+            if (window.AndroidBridge && typeof window.AndroidBridge.showRewardedAd === 'function') {
+                window.AndroidBridge.showRewardedAd();
+                return;
+            }
+
+            const progressBox = document.getElementById('ad-progress-box');
+            const buttonsBox = document.getElementById('rescue-buttons');
+            const bar = document.getElementById('ad-progress-bar');
+            const timerText = document.getElementById('ad-timer-text');
+
+            buttonsBox.classList.add('hidden');
+            progressBox.classList.add('active');
+
+            let elapsed = 0;
+            const totalDuration = 3000;
+            const interval = setInterval(() => {
+                elapsed += 100;
+                const pct = Math.min(100, Math.round((elapsed / totalDuration) * 100));
+                const rem = Math.max(0, Math.ceil((totalDuration - elapsed) / 1000));
+                bar.style.width = `${pct}%`;
+                timerText.textContent = `${rem}s`;
+
+                if (elapsed >= totalDuration) {
+                    clearInterval(interval);
+                    completeAdRescue();
+                }
+            }, 100);
+        });
+
+        btnAcceptBlast.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isRescueGuardActive() || rescuePointerDownTarget !== btnAcceptBlast) return;
+            if (!pendingExplosionBackup) return;
+            rescuePointerDownTarget = null;
+            startShield(SHIELD_AFTER_DECLINE_MS);
+            setTip('Patlama kabullenildi. 30 sn boyunca mayın çıkmayacak!');
+            closeMineRescueModal();
+            checkAndResolveDeadlock();
+            saveState();
+            render();
+        });
+
+        document.getElementById('modal-mine-rescue').addEventListener('pointerup', (e) => {
+            if (isRescueGuardActive()) {
+                e.preventDefault();
+                e.stopPropagation();
+                rescuePointerDownTarget = null;
+            }
+        }, true);
+
+        function useScanner() {
+            if (pendingExplosionBackup || state.scansLeft <= 0) return;
+            const hiddenMines = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    if (cell.hasMine && cell.state === 'covered') {
+                        hiddenMines.push({ r, c });
+                    }
+                }
+            }
+            if (hiddenMines.length === 0) {
+                setTip('Şu an gizli mayın tespit edilmedi, kutu açabilirsin!');
+                return;
+            }
+            const target = hiddenMines[Math.floor(Math.random() * hiddenMines.length)];
+            state.grid[target.r][target.c].state = 'flagged';
+            state.grid[target.r][target.c].anim = 'tile-merge';
+            state.scansLeft -= 1;
+            sfx.flag();
+            spawnParticles(target.r, target.c, '#38bdf8', 18);
+            showFloatingText(target.r, target.c, '📡 MAYIN BULUNDU!', '#38bdf8');
+            setTip('Tarayıcı bir gizli mayını tespit edip bayrakladı!');
+            checkAndResolveDeadlock();
+            saveState();
+            render();
+        }
+
+        function useSugarUpgrade() {
+            if (pendingExplosionBackup || state.bombsLeft <= 0) return;
+            let upgraded = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    if (cell.state === 'revealed' && (cell.value === 2 || cell.value === 4)) {
+                        cell.value *= 2;
+                        cell.anim = 'tile-merge';
+                        if (cell.value > state.maxTile) state.maxTile = cell.value;
+                        spawnParticles(r, c, '#f472b6', 10);
+                        upgraded++;
+                    }
+                }
+            }
+            if (upgraded === 0) {
+                setTip('Yükseltilecek küçük sayı (2 veya 4) yok!');
+                return;
+            }
+            state.bombsLeft -= 1;
+            addScore(upgraded * 15);
+            sfx.blast();
+            setTip(`🍬 2x Şeker gücü ${upgraded} taşı ikiye katladı!`);
+            checkAndResolveDeadlock();
+            saveState();
+            render();
+        }
+
+        function show2048WinModal() {
+            const modal = document.getElementById('modal-end');
+            document.getElementById('end-score').textContent = state.score;
+            document.getElementById('end-max').textContent = state.maxTile;
+            modal.classList.add('open');
+
+            document.getElementById('btn-end-action').onclick = () => {
+                modal.classList.remove('open');
+                setTip('Sonsuz moddasın! 4096 ve ötesine ilerle!');
+            };
+
+            document.getElementById('btn-end-restart').onclick = () => {
+                modal.classList.remove('open');
+                initNewGame();
+            };
+        }
+
+        const boardWrapper = document.getElementById('board-wrapper');
+        const dragGhost = document.getElementById('drag-ghost');
+
+        function getCellCoordsFromElement(el) {
+            if (!el) return null;
+            const cellEl = el.closest ? el.closest('#grid .cell') : null;
+            if (!cellEl) return null;
+            const rAttr = cellEl.dataset.row;
+            const cAttr = cellEl.dataset.col;
+            if (rAttr !== undefined && cAttr !== undefined) {
+                return { r: Number(rAttr), c: Number(cAttr) };
+            }
+            return null;
+        }
+
+        function getCellFromPoint(clientX, clientY) {
+            const cellEls = document.querySelectorAll('#grid .cell');
+            const pad = 4;
+            for (let i = 0; i < cellEls.length; i++) {
+                const rect = cellEls[i].getBoundingClientRect();
+                if (
+                    clientX >= rect.left - pad &&
+                    clientX <= rect.right + pad &&
+                    clientY >= rect.top - pad &&
+                    clientY <= rect.bottom + pad
+                ) {
+                    return { r: Math.floor(i / GRID_SIZE), c: i % GRID_SIZE };
+                }
+            }
+            const el = document.elementFromPoint(clientX, clientY);
+            return getCellCoordsFromElement(el);
+        }
+
+        function highlightValidDragTargets(srcR, srcC) {
+            const srcVal = state.grid[srcR][srcC].value;
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            const cells = document.querySelectorAll('#grid .cell');
+            dirs.forEach(([dr, dc]) => {
+                const nr = srcR + dr;
+                const nc = srcC + dc;
+                if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                    const neighbor = state.grid[nr][nc];
+                    if (neighbor.state === 'revealed' && neighbor.value > 0) {
+                        const idx = nr * GRID_SIZE + nc;
+                        if (!cells[idx]) return;
+                        if (neighbor.value === srcVal) {
+                            cells[idx].classList.add('cell-valid-target');
+                        } else if (getSwapMatchRuns(srcR, srcC, nr, nc).length > 0) {
+                            cells[idx].classList.add('cell-swap-target');
+                        }
+                    }
+                }
+            });
+        }
+
+        function endDrag() {
+            if (dragGhost) {
+                dragGhost.style.display = 'none';
+                dragGhost.textContent = '';
+            }
+            document.querySelectorAll('#grid .cell').forEach(el => {
+                el.classList.remove('cell-dragging-source', 'cell-valid-target', 'cell-swap-target');
+            });
+            dragState = null;
+        }
+
+        boardWrapper.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            if (pendingExplosionBackup) return;
+            e.preventDefault();
+            endDrag();
+
+            const pos = getCellCoordsFromElement(e.target) || getCellFromPoint(e.clientX, e.clientY);
+            if (!pos) return;
+
+            const cell = state.grid[pos.r][pos.c];
+            const canDrag = !state.flagMode && cell && cell.state === 'revealed' && cell.value >= 2;
+
+            dragState = {
+                pointerId: e.pointerId,
+                isDragging: false,
+                canDrag,
+                startR: pos.r,
+                startC: pos.c,
+                startX: e.clientX,
+                startY: e.clientY
+            };
+        });
+
+        function handleGlobalPointerMove(e) {
+            if (!dragState || !dragState.canDrag) return;
+            if (e.pointerId !== undefined && dragState.pointerId !== e.pointerId) return;
+
+            const cell = state.grid[dragState.startR]?.[dragState.startC];
+            if (!cell || cell.state !== 'revealed' || cell.value < 2) {
+                endDrag();
+                return;
+            }
+
+            const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+            if (!dragState.isDragging && dist > 8) {
+                dragState.isDragging = true;
+                sfx.pickup();
+
+                const tileClass = cell.value <= 2048 ? `tile-${cell.value}` : 'tile-2048';
+                const gridRect = document.getElementById('grid').getBoundingClientRect();
+                const size = (gridRect.width / GRID_SIZE) * 0.95;
+                dragGhost.className = `font-game ${tileClass}`;
+                dragGhost.style.width = `${size}px`;
+                dragGhost.style.height = `${size}px`;
+                dragGhost.style.fontSize = `${Math.max(10, size * 0.36)}px`;
+                dragGhost.textContent = cell.value;
+                dragGhost.style.display = 'flex';
+
+                const cells = document.querySelectorAll('#grid .cell');
+                const srcIdx = dragState.startR * GRID_SIZE + dragState.startC;
+                if (cells[srcIdx]) cells[srcIdx].classList.add('cell-dragging-source');
+                highlightValidDragTargets(dragState.startR, dragState.startC);
+            }
+
+            if (dragState.isDragging) {
+                dragGhost.style.left = `${e.clientX}px`;
+                dragGhost.style.top = `${e.clientY}px`;
+            }
+        }
+
+        function handleGlobalPointerUp(e) {
+            if (!dragState) {
+                endDrag();
+                return;
+            }
+            const currentDrag = dragState;
+            endDrag();
+
+            if (currentDrag.isDragging) {
+                const dropPos = getCellFromPoint(e.clientX, e.clientY);
+                if (dropPos && (dropPos.r !== currentDrag.startR || dropPos.c !== currentDrag.startC)) {
+                    const result = mergeDraggedTiles(currentDrag.startR, currentDrag.startC, dropPos.r, dropPos.c);
+                    if (result === 'no-match3' || result === 'invalid') {
+                        sfx.bump();
+                        const cells = document.querySelectorAll('#grid .cell');
+                        const srcIdx = currentDrag.startR * GRID_SIZE + currentDrag.startC;
+                        const dstIdx = dropPos.r * GRID_SIZE + dropPos.c;
+                        [cells[srcIdx], cells[dstIdx]].forEach(el => {
+                            if (!el) return;
+                            el.classList.remove('tile-invalid-bump');
+                            void el.offsetWidth;
+                            el.classList.add('tile-invalid-bump');
+                        });
+                        setTip(result === 'no-match3'
+                            ? 'Takas için yatay veya dikey 3 aynı sayı yan yana gelmeli!'
+                            : 'Aynı sayıyı birleştir ya da komşu taşla 3\'lü hiza kur!');
+                    }
+                }
+            } else {
+                const releasePos = getCellFromPoint(e.clientX, e.clientY);
+                const targetR = releasePos ? releasePos.r : currentDrag.startR;
+                const targetC = releasePos ? releasePos.c : currentDrag.startC;
+                handleCellTap(targetR, targetC, false);
+            }
+        }
+
+        window.addEventListener('pointermove', handleGlobalPointerMove, { passive: true });
+        window.addEventListener('pointerup', handleGlobalPointerUp);
+        window.addEventListener('pointercancel', endDrag);
+        window.addEventListener('blur', endDrag);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) endDrag();
+        });
+
+        function render() {
+            endDrag();
+            document.getElementById('ui-score').textContent = state.score;
+            document.getElementById('ui-best').textContent = state.bestScore;
+            document.getElementById('ui-max-tile').textContent = state.maxTile;
+            document.getElementById('ui-defused').textContent = state.defusedCount;
+            document.getElementById('ui-scans').textContent = state.scansLeft;
+            document.getElementById('ui-bombs').textContent = state.bombsLeft;
+            document.getElementById('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+
+            const flagBtn = document.getElementById('btn-flag-mode');
+            const flagLabel = document.getElementById('ui-flag-label');
+            if (state.flagMode) {
+                flagBtn.className = 'btn-candy power-btn power-flag-on';
+                flagLabel.textContent = 'Bayrak: AÇIK';
+            } else {
+                flagBtn.className = 'btn-candy power-btn power-flag-off';
+                flagLabel.textContent = 'Bayrak: KAPALI';
+            }
+
+            let activeMines = 0;
+            let flaggedCount = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (state.grid[r][c].hasMine && state.grid[r][c].state !== 'defused') activeMines++;
+                    if (state.grid[r][c].state === 'flagged') flaggedCount++;
+                }
+            }
+            document.getElementById('ui-mine-radar').textContent = `🚩 ${flaggedCount} / 💣 ${activeMines}`;
+            updateShieldUI();
+
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    const div = document.createElement('div');
+                    div.dataset.row = String(r);
+                    div.dataset.col = String(c);
+                    div.className = `cell ${cell.anim || ''}`;
+
+                    if (cell.state === 'covered') {
+                        div.classList.add('cell-covered');
+                        div.innerHTML = `<span class="cell-qmark">?</span>`;
+                    } else if (cell.state === 'flagged') {
+                        div.classList.add('cell-flagged');
+                        div.innerHTML = `<span>🚩</span>`;
+                    } else if (cell.state === 'revealed') {
+                        const adj = getAdjacentMines(r, c);
+                        if (cell.value > 0) {
+                            const tileClass = cell.value <= 2048 ? `tile-${cell.value}` : 'tile-2048';
+                            div.classList.add(tileClass);
+                            const sizeCls = cell.value >= 1024 ? 'val-lg' : (cell.value >= 128 ? 'val-md' : 'val-sm');
+                            div.innerHTML = `<span class="${sizeCls}">${cell.value}</span>`;
+                        }
+
+                        if (adj > 0) {
+                            const badge = document.createElement('span');
+                            badge.className = `radar-badge rad-${Math.min(adj, 5)}`;
+                            badge.textContent = adj;
+                            div.appendChild(badge);
+                        }
+                    }
+
+                    div.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        handleCellTap(r, c, true);
+                    });
+
+                    gridEl.appendChild(div);
+                }
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'f') {
+                state.flagMode = !state.flagMode;
+                saveState();
+                render();
+            }
+        });
+
+        document.getElementById('btn-flag-mode').addEventListener('click', () => {
+            state.flagMode = !state.flagMode;
+            sfx.flag();
+            saveState();
+            render();
+        });
+
+        document.getElementById('btn-scanner').addEventListener('click', useScanner);
+        document.getElementById('btn-shuffle').addEventListener('click', useSugarUpgrade);
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            sfx.enabled = state.soundEnabled;
+            if (state.soundEnabled) sfx.pop();
+            saveState();
+            render();
+        });
+
+        let resetConfirmTimer = null;
+        const resetBtn = document.getElementById('btn-reset');
+        resetBtn.addEventListener('click', () => {
+            if (resetBtn.dataset.confirm === 'true') {
+                clearTimeout(resetConfirmTimer);
+                resetBtn.dataset.confirm = 'false';
+                resetBtn.textContent = 'Sıfırla';
+                initNewGame();
+                setTip('Yeni oyun başlatıldı!');
+            } else {
+                resetBtn.dataset.confirm = 'true';
+                resetBtn.textContent = 'Emin misin?';
+                resetConfirmTimer = setTimeout(() => {
+                    resetBtn.dataset.confirm = 'false';
+                    resetBtn.textContent = 'Sıfırla';
+                }, 2500);
+            }
+        });
+
+        const helpModal = document.getElementById('modal-help');
+        const toggleHelp = (show) => {
+            helpModal.classList.toggle('open', show);
+        };
+        document.getElementById('btn-help').addEventListener('click', () => toggleHelp(true));
+        document.getElementById('close-help').addEventListener('click', () => toggleHelp(false));
+        document.getElementById('start-from-help').addEventListener('click', () => toggleHelp(false));
+
+        window.addEventListener('load', () => {
+            setAppHeight();
+            resizeFxCanvas();
+            updateParticles();
+            const hasSave = loadState();
+            if (!hasSave) {
+                initNewGame();
+                toggleHelp(true);
+            } else {
+                checkAndResolveDeadlock();
+                saveState();
+                render();
+                setTip('Kaldığın yerden devam ediyorsun!');
+            }
+        });
+    })();
+</script>
+</body>
+</html>
