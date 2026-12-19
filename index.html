@@ -7,6 +7,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>Kutu Patlat 2048</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -767,10 +769,23 @@
 </div>
 
 <script>
+    // Telegram WebApp başlat
+    if (window.Telegram && window.Telegram.WebApp) {
+        try {
+            Telegram.WebApp.ready();
+            Telegram.WebApp.expand();
+        } catch (e) {}
+    }
+
     function setAppHeight() {
-        const vv = window.visualViewport ? window.visualViewport.height : 0;
-        const vh = Math.round(vv || window.innerHeight || document.documentElement.clientHeight);
-        if (vh > 0) document.documentElement.style.setProperty('--app-height', `${vh}px`);
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.viewportHeight) {
+            const h = Math.round(Telegram.WebApp.viewportHeight);
+            if (h > 0) document.documentElement.style.setProperty('--app-height', `${h}px`);
+        } else {
+            const vv = window.visualViewport ? window.visualViewport.height : 0;
+            const vh = Math.round(vv || window.innerHeight || document.documentElement.clientHeight);
+            if (vh > 0) document.documentElement.style.setProperty('--app-height', `${vh}px`);
+        }
         fitBoard();
     }
 
@@ -806,8 +821,20 @@
         const SHIELD_AFTER_AD_MS = 2 * 60 * 1000;
         const SHIELD_AFTER_DECLINE_MS = 30 * 1000;
         const MODAL_GUARD_MS = 950;
+        const ADSGRAM_BLOCK_ID = "66549";
 
         function triggerHaptic(pattern) {
+            try {
+                if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
+                    if (Array.isArray(pattern)) {
+                        const type = pattern.length > 2 ? 'rigid' : 'soft';
+                        Telegram.WebApp.HapticFeedback.impactOccurred(type);
+                    } else {
+                        Telegram.WebApp.HapticFeedback.impactOccurred('light');
+                    }
+                    return;
+                }
+            } catch (e) {}
             try {
                 if (navigator.vibrate) {
                     navigator.vibrate(pattern);
@@ -1682,11 +1709,28 @@
             if (!pendingExplosionBackup) return;
             rescuePointerDownTarget = null;
 
+            // 1. Android native köprüsü
             if (window.AndroidBridge && typeof window.AndroidBridge.showRewardedAd === 'function') {
                 window.AndroidBridge.showRewardedAd();
                 return;
             }
 
+            // 2. AdsGram (Telegram Mini App)
+            if (window.Adsgram) {
+                try {
+                    const adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+                    adController.show().then(() => {
+                        completeAdRescue();
+                    }).catch(() => {
+                        setTip('Reklam izlenmedi, ödül verilmedi.');
+                    });
+                    return;
+                } catch (err) {
+                    // AdsGram hata verirse fallback'e düş
+                }
+            }
+
+            // 3. Fallback: tarayıcı testi için 3 saniyelik simülasyon
             const progressBox = document.getElementById('ad-progress-box');
             const buttonsBox = document.getElementById('rescue-buttons');
             const bar = document.getElementById('ad-progress-bar');
